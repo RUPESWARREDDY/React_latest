@@ -25,8 +25,9 @@ React is a JavaScript library for building user interfaces with a component-base
 
 **Flow:** State Change → Virtual DOM → Diffing Algorithm → Update Real DOM
 
-## What is Reconciliation in React?
+### Reconciliation
 Reconciliation is the process by which React updates the DOM efficiently by comparing the new Virtual DOM with the previous Virtual DOM and applying the minimum required changes to the real DOM.
+
 ## 4. React Setup
 
 ### Using Vite (Recommended)
@@ -53,6 +54,7 @@ JSX is a syntax extension allowing HTML-like code in JavaScript.
 - Use `className` instead of `class`
 - JavaScript expressions in `{}`
 - Self-closing tags: `<br />`
+- Use `htmlFor` instead of `for`
 
 ### Example
 ```jsx
@@ -82,13 +84,18 @@ const Greeting = () => <h1>Welcome to React</h1>;
 export default Greeting;
 ```
 
+### Named Exports
+```jsx
+export function Button() { }
+export const Card = () => { }
+```
+
 ## 7. Props (Component Data)
 
 Props are read-only data passed from parent to child components.
 
 ### Basic Props
 ```jsx
-// Child Component
 function Card({ title, description }) {
   return (
     <div>
@@ -98,7 +105,6 @@ function Card({ title, description }) {
   );
 }
 
-// Parent Component
 function App() {
   return <Card title="React" description="A JavaScript library" />;
 }
@@ -117,10 +123,15 @@ function Container({ children }) {
   return <div className="container">{children}</div>;
 }
 
-// Usage
 <Container>
   <p>Content here</p>
 </Container>
+```
+
+### Spread Props
+```jsx
+const props = { title: "React", author: "Meta" };
+<Card {...props} />
 ```
 
 ## 8. State Management
@@ -157,6 +168,15 @@ function Form() {
     </div>
   );
 }
+```
+
+### State with Objects
+```jsx
+const [user, setUser] = useState({ name: "", age: 0 });
+
+const updateUser = (field, value) => {
+  setUser(prev => ({ ...prev, [field]: value }));
+};
 ```
 
 ## 9. Event Handling
@@ -279,13 +299,11 @@ import { useEffect, useState } from "react";
 function Component() {
   const [data, setData] = useState(null);
 
-  // Runs once on mount
   useEffect(() => {
     console.log("Component mounted");
-    return () => console.log("Component unmounted"); // Cleanup
+    return () => console.log("Component unmounted");
   }, []);
 
-  // Runs when 'data' changes
   useEffect(() => {
     console.log("Data updated:", data);
   }, [data]);
@@ -401,7 +419,6 @@ function useCounter(initialValue = 0) {
   return { count, increment, decrement, reset };
 }
 
-// Usage
 function App() {
   const { count, increment, decrement } = useCounter(0);
   return (
@@ -431,7 +448,6 @@ function useFetch(url) {
   return { data, loading, error };
 }
 
-// Usage
 function App() {
   const { data, loading, error } = useFetch("https://api.example.com/data");
   if (loading) return <p>Loading...</p>;
@@ -486,7 +502,7 @@ function Stopwatch() {
 
 ## 19. Performance Optimization
 
-### React.memo (Memoization)
+### React.memo
 Prevents re-renders if props haven't changed.
 
 ```jsx
@@ -528,44 +544,68 @@ function Component({ numbers }) {
 
 ## 20. React 18+ Features
 
-### useTransition
-For non-urgent state updates.
+### Concurrent Rendering
+React can interrupt, pause, and resume rendering to keep the UI responsive.
+
+**Enabled automatically** with `createRoot()`:
+```jsx
+import { createRoot } from "react-dom/client";
+
+const root = createRoot(document.getElementById("root"));
+root.render(<App />);
+```
+
+### Automatic Batching
+Multiple state updates are batched into a single re-render, even in async code.
 
 ```jsx
-function Search() {
-  const [input, setInput] = useState("");
-  const [results, setResults] = useState([]);
+setCount(c => c + 1);
+setFlag(f => !f);
+// One render only
+```
+
+### useTransition
+Marks updates as non-urgent (low priority).
+
+```jsx
+import { useState, useTransition } from "react";
+
+function SearchList() {
+  const [query, setQuery] = useState("");
+  const [list, setList] = useState([]);
   const [isPending, startTransition] = useTransition();
 
-  const handleSearch = (value) => {
-    setInput(value);
+  function handleChange(e) {
+    setQuery(e.target.value);
     startTransition(() => {
-      setResults(/* expensive search */);
+      setList(Array(5000).fill(e.target.value));
     });
-  };
+  }
 
   return (
     <>
-      <input onChange={(e) => handleSearch(e.target.value)} />
-      {isPending && <p>Searching...</p>}
-      <ul>{results.map(r => <li key={r}>{r}</li>)}</ul>
+      <input onChange={handleChange} />
+      {isPending && <p>Loading...</p>}
+      {list.map((item, i) => <p key={i}>{item}</p>)}
     </>
   );
 }
 ```
 
 ### useDeferredValue
-Defer updating a value.
+Defers updating a value until higher priority updates finish.
 
 ```jsx
-function App() {
-  const [search, setSearch] = useState("");
-  const deferredSearch = useDeferredValue(search);
+import { useDeferredValue, useState } from "react";
+
+function DeferredSearch() {
+  const [text, setText] = useState("");
+  const deferredText = useDeferredValue(text);
 
   return (
     <>
-      <input onChange={(e) => setSearch(e.target.value)} />
-      <SearchResults query={deferredSearch} />
+      <input onChange={e => setText(e.target.value)} />
+      <p>Deferred Value: {deferredText}</p>
     </>
   );
 }
@@ -598,7 +638,6 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-// Usage
 <ErrorBoundary>
   <App />
 </ErrorBoundary>
@@ -694,17 +733,17 @@ function Login() {
 }
 ```
 
-## 24. Form Libraries
+## 24. Form Handling & Validation
 
-### React Hook Form + Zod Validation
+### React Hook Form + Zod
 ```jsx
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
 const schema = z.object({
-  email: z.string().email(),
-  password: z.string().min(6)
+  email: z.string().email("Invalid email"),
+  password: z.string().min(6, "Minimum 6 characters")
 });
 
 function LoginForm() {
@@ -728,13 +767,12 @@ function LoginForm() {
 }
 ```
 
-## 25. State Management (Redux)
+## 25. State Management (Redux Toolkit)
 
 ```jsx
 import { createSlice, configureStore } from "@reduxjs/toolkit";
 import { useDispatch, useSelector } from "react-redux";
 
-// Slice
 const counterSlice = createSlice({
   name: "counter",
   initialState: { value: 0 },
@@ -744,12 +782,10 @@ const counterSlice = createSlice({
   }
 });
 
-// Store
 const store = configureStore({
   reducer: { counter: counterSlice.reducer }
 });
 
-// Usage
 function App() {
   const dispatch = useDispatch();
   const count = useSelector(state => state.counter.value);
@@ -763,169 +799,71 @@ function App() {
   );
 }
 ```
-## 26.Concurrent Rendering
-  React can interrupt, pause, resume rendering to keep the UI responsive.
-  ### index.jsx
-  ```jsx
-  import { createRoot } from "react-dom/client";
-  
-  const root = createRoot(document.getElementById("root"));
-  root.render(<App />);
-  ```
-  definition:-
-  Enabled automatically
-  Allows React to prioritize updates
-## 27.Automatic Batching
-  Multiple state updates are batched into a single re-render, even in async code.
-  ```jsx
-  setCount(c => c + 1);
-  setFlag(f => !f);
-  // One render only
-  ```
-## 28.useTransition() 
 
-Marks updates as non-urgent (low priority).
+## 26. useId (Accessibility)
+
+Generates unique, stable IDs for SSR & hydration.
 
 ```jsx
-import { useState, useTransition } from "react";
+import { useId } from "react";
 
-function SearchList() {
-  const [query, setQuery] = useState("");
-  const [list, setList] = useState([]);
-  const [isPending, startTransition] = useTransition();
-
-  function handleChange(e) {
-    setQuery(e.target.value);
-
-    startTransition(() => {
-      setList(Array(5000).fill(e.target.value));
-    });
-  }
-
+function Input() {
+  const id = useId();
   return (
     <>
-      <input onChange={handleChange} />
-      {isPending && <p>Loading...</p>}
-      {list.map((item, i) => <p key={i}>{item}</p>)}
+      <label htmlFor={id}>Email</label>
+      <input id={id} type="email" />
     </>
   );
 }
 ```
-## 29.useDeferredValue() 
-  Defers updating a value until higher priority updates finish.
-  ```jsx
-  import { useDeferredValue, useState } from "react";
-  
-  function DeferredSearch() {
-    const [text, setText] = useState("");
-    const deferredText = useDeferredValue(text);
-  
-    return (
-      <>
-        <input onChange={e => setText(e.target.value)} />
-        <p>Deferred Value: {deferredText}</p>
-      </>
-    );
-  }
-  ```
-## 30.Suspense for Data (Improved)
-  Allows components to wait for async data.
-  ```jsx
-  const Data = React.lazy(() => import("./Data"));
-  
-  <Suspense fallback={<Loader />}>
-    <Data />
-  </Suspense>
-  ```
-## 31.use()
-  Reads Promise or Context directly in components.
-  ```jsx
-  import { use } from "react";
-  
-  function fetchUser() {
-    return fetch("https://jsonplaceholder.typicode.com/users/1")
-      .then(res => res.json());
-  }
-  
-  function User() {
-    const user = use(fetchUser());
-    return <h2>{user.name}</h2>;
-  }
-  ```
-## 32.Server Actions ⭐⭐
-  Run server-side functions directly from UI.
-  ```jsx
-  "use server";
-  
-  export async function createUser(data) {
-    return { success: true };
-  }
-  
-  <form action={createUser}>
-    <button>Create</button>
-  </form>
-  ```
-## 33.useActionState() 
+
+## 27. useActionState (Async Actions)
+
 Manages async action state (loading, error, success).
-  
-  ```jsx
-  import { useActionState } from "react";
-  
-  async function submit(prev, formData) {
-    return { message: "Saved!" };
-  }
-  
-  function Form() {
-    const [state, action, pending] = useActionState(
-      submit,
-      { message: "" }
-    );
-  
-    return (
-      <form action={action}>
-        <button disabled={pending}>Submit</button>
-        <p>{state.message}</p>
-      </form>
-    );
-  }
-  ```
-## 34.useOptimistic() ⭐
-  Updates UI optimistically before server response.
-  ```jsx
-  import { useOptimistic } from "react";
-  
-  function Comments() {
-    const [comments, addComment] = useOptimistic(
-      [],
-      (state, newComment) => [...state, newComment]
-    );
-  
-    return (
-      <>
-        <button onClick={() => addComment("Nice post!")}>
-          Add
-        </button>
-        {comments.map((c, i) => <p key={i}>{c}</p>)}
-      </>
-    );
-  }
-  ```
-## 35.useId() (Accessibility focused)
-  Generates unique, stable IDs for SSR & hydration.
-  ```jsx
-  import { useId } from "react";
-  
-  function Input() {
-    const id = useId();
-    return (
-      <>
-        <label htmlFor={id}>Email</label>
-        <input id={id} />
-      </>
-    );
-  }
-  ```
-## final. Complete Full-Stack Example
+
+```jsx
+import { useActionState } from "react";
+
+async function submit(prev, formData) {
+  return { message: "Saved!" };
+}
+
+function Form() {
+  const [state, action, pending] = useActionState(submit, { message: "" });
+
+  return (
+    <form action={action}>
+      <button disabled={pending}>Submit</button>
+      <p>{state.message}</p>
+    </form>
+  );
+}
+```
+
+## 28. useOptimistic
+
+Updates UI optimistically before server response.
+
+```jsx
+import { useOptimistic } from "react";
+
+function Comments() {
+  const [comments, addComment] = useOptimistic([], (state, newComment) => [
+    ...state,
+    newComment
+  ]);
+
+  return (
+    <>
+      <button onClick={() => addComment("Nice post!")}>Add</button>
+      {comments.map((c, i) => <p key={i}>{c}</p>)}
+    </>
+  );
+}
+```
+
+## 29. Complete Todo App Example
 
 ### App.jsx
 ```jsx
@@ -937,7 +875,6 @@ function App() {
   const [input, setInput] = useState("");
   const [filter, setFilter] = useState("all");
 
-  // Fetch todos from API
   useEffect(() => {
     fetch("https://jsonplaceholder.typicode.com/todos?_limit=10")
       .then(res => res.json())
@@ -948,11 +885,7 @@ function App() {
     e.preventDefault();
     if (!input.trim()) return;
     
-    const newTodo = {
-      id: Date.now(),
-      title: input,
-      completed: false
-    };
+    const newTodo = { id: Date.now(), title: input, completed: false };
     setTodos([...todos, newTodo]);
     setInput("");
   };
@@ -1019,85 +952,91 @@ function App() {
 
 export default App;
 ```
-## Basic & Scalable Structure
+
+## 30. Project Structure
+
+```
 src/
-│
-├── app/                # App-level setup
+├── app/
 │   ├── App.jsx
-│   ├── routes.jsx
-│
-├── components/         # Reusable UI components
+│   └── routes.jsx
+├── components/
 │   ├── Button/
 │   │   ├── Button.jsx
 │   │   ├── Button.test.jsx
 │   │   └── index.js
 │   └── Modal/
-│
-├── pages/              # Page-level components
-│   ├── Home/
-│   │   └── Home.jsx
-│   ├── Login/
-│
-├── hooks/              # Custom hooks
-│   └── useAuth.js
-│
-├── services/           # API calls
+├── pages/
+│   ├── Home.jsx
+│   └── Login.jsx
+├── hooks/
+│   ├── useAuth.js
+│   └── useFetch.js
+├── services/
+│   ├── auth.service.js
 │   └── user.service.js
-│
-├── store/              # Global state (Redux/Zustand)
+├── store/
 │   └── auth.store.js
-│
-├── utils/              # Helper functions
+├── utils/
 │   └── formatDate.js
-│
-├── constants/          # Static values
+├── constants/
 │   └── routes.js
-│
-├── assets/             # Images, icons
-│
-├── styles/             # Global styles
+├── assets/
+├── styles/
 │   └── index.css
-│
-├── tests/              # Global test setup
-│
 └── main.jsx
-## File Naming Conventions (VERY IMPORTANT)
-🔹 Components
-PascalCase:-
-Button.jsx
-UserCard.jsx
-LoginForm.jsx
-## Hooks
-Must start with use
-useAuth.js
-useFetch.js
-useDebounce.js
-## Pages
-Home.jsx
-Dashboard.jsx
-Profile.jsx
-## Services (API)
-auth.service.js
-user.service.js
-order.service.js
+```
 
-## One Component = One Folder (Best Practice)
+## 31. File Naming Conventions
+
+| Type | Convention | Example |
+|------|-----------|---------|
+| Components | PascalCase | `Button.jsx`, `UserCard.jsx` |
+| Hooks | Start with `use` | `useAuth.js`, `useFetch.js` |
+| Pages | PascalCase | `Home.jsx`, `Dashboard.jsx` |
+| Services | camelCase + service | `auth.service.js`, `user.service.js` |
+| Utils | camelCase | `formatDate.js`, `validation.js` |
+
+## 32. Component Folder Structure
+
+```
 Button/
 ├── Button.jsx
 ├── Button.module.css
 ├── Button.test.jsx
 └── index.js
-index.js
+```
+
+**index.js**
+```jsx
 export { default } from "./Button";
-✔ Clean imports:
+```
+
+**Usage**
+```jsx
 import Button from "@/components/Button";
-## Absolute Imports (Avoid ../../)
-Setup alias (Vite)
-// vite.config.js
-resolve: {
-  alias: {
-    "@": "/src"
+```
+
+## 33. Absolute Imports Setup
+
+**vite.config.js**
+```javascript
+import react from '@vitejs/plugin-react'
+import path from 'path'
+
+export default {
+  plugins: [react()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src')
+    }
   }
 }
-Usage:
+```
+
+**Usage**
+```jsx
 import Button from "@/components/Button";
+import useAuth from "@/hooks/useAuth";
+```
+
